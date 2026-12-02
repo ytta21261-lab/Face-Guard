@@ -1,0 +1,70 @@
+package com.faceguard.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import org.tensorflow.lite.Interpreter
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.MappedByteBuffer
+import java.nio.channels.FileChannel
+
+/**
+ * Menghasilkan "sidik jari wajah" (embedding) dari potongan gambar wajah,
+ * menggunakan model facenet.tflite (128 dimensi).
+ */
+class FaceEmbedder(context: Context) {
+
+    private val interpreter: Interpreter
+    private val inputSize = 160
+    private val embeddingDim = 128
+
+    init {
+        val afd = context.assets.openFd("facenet.tflite")
+        val inputStream = FileInputStream(afd.fileDescriptor)
+        val fileChannel = inputStream.channel
+        val mapped: MappedByteBuffer = fileChannel.map(
+            FileChannel.MapMode.READ_ONLY, afd.startOffset, afd.declaredLength
+        )
+        interpreter = Interpreter(mapped)
+    }
+
+    fun embed(faceBitmap: Bitmap): FloatArray {
+        val resized = Bitmap.createScaledBitmap(faceBitmap, inputSize, inputSize, true)
+        val inputBuffer = ByteBuffer.allocateDirect(1 * inputSize * inputSize * 3 * 4)
+        inputBuffer.order(ByteOrder.nativeOrder())
+        val pixels = IntArray(inputSize * inputSize)
+        resized.getPixels(pixels, 0, inputSize, 0, 0, inputSize, inputSize)
+        for (pixel in pixels) {
+            val r = ((pixel shr 16) and 0xFF) / 127.5f - 1f
+            val g = ((pixel shr 8) and 0xFF) / 127.5f - 1f
+            val b = (pixel and 0xFF) / 127.5f - 1f
+            inputBuffer.putFloat(r)
+            inputBuffer.putFloat(g)
+            inputBuffer.putFloat(b)
+        }
+        val output = Array(1) { FloatArray(embeddingDim) }
+        interpreter.run(inputBuffer, output)
+        return output[0]
+    }
+
+    companion object {
+        fun cosineSimilarity(a: FloatArray, b: FloatArray): Float {
+            var dot = 0f
+            var normA = 0f
+            var normB = 0f
+            for (i in a.indices) {
+                dot += a[i] * b[i]
+                normA += a[i] * a[i]
+                normB += b[i] * b[i]
+            }
+            val denom = (Math.sqrt(normA.toDouble()) * Math.sqrt(normB.toDouble())).toFloat()
+            return if (denom == 0f) 0f else dot / denom
+        }
+
+        fun toStoredString(arr: FloatArray): String = arr.joinToString(",")
+
+        fun fromStoredString(s: String): FloatArray =
+            s.split(",").map { it.toFloat() }.toFloatArray()
+    }
+}
