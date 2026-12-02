@@ -11,16 +11,16 @@ import java.nio.channels.FileChannel
 
 /**
  * Menghasilkan "sidik jari wajah" (embedding) dari potongan gambar wajah,
- * menggunakan model facenet.tflite (128 dimensi).
+ * menggunakan model mobilefacenet.tflite (input 112x112, output 192 dimensi).
  */
 class FaceEmbedder(context: Context) {
 
     private val interpreter: Interpreter
-    private val inputSize = 160
-    private val embeddingDim = 128
+    private val inputSize = 112
+    private val embeddingDim = 192
 
     init {
-        val afd = context.assets.openFd("facenet.tflite")
+        val afd = context.assets.openFd("mobilefacenet.tflite")
         val inputStream = FileInputStream(afd.fileDescriptor)
         val fileChannel = inputStream.channel
         val mapped: MappedByteBuffer = fileChannel.map(
