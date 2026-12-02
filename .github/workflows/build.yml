@@ -1,0 +1,53 @@
+name: Build FaceGuard APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download face recognition model (facenet.tflite)
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fL -o app/src/main/assets/facenet.tflite \
+            "https://raw.githubusercontent.com/shubham0204/OnDevice-Face-Recognition-Android/main/app/src/main/assets/facenet.tflite" \
+            || curl -fL -o app/src/main/assets/facenet.tflite \
+            "https://media.githubusercontent.com/media/shubham0204/OnDevice-Face-Recognition-Android/main/app/src/main/assets/facenet.tflite"
+
+      - name: Verify model downloaded
+        run: |
+          if [ ! -s app/src/main/assets/facenet.tflite ]; then
+            echo "::error::facenet.tflite gagal diunduh. Lihat README untuk cara menambahkannya secara manual."
+            exit 1
+          fi
+          echo "Ukuran model: $(du -h app/src/main/assets/facenet.tflite)"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FaceGuard-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
