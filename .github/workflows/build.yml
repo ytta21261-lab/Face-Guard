@@ -18,8 +18,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Download face recognition model (facenet.tflite)
         run: |
@@ -50,4 +50,3 @@ jobs:
         with:
           name: FaceGuard-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          
