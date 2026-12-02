@@ -21,21 +21,19 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
 
-      - name: Download face recognition model (facenet.tflite)
+      - name: Download face recognition model (mobilefacenet.tflite)
         run: |
           mkdir -p app/src/main/assets
-          curl -fL -o app/src/main/assets/facenet.tflite \
-            "https://raw.githubusercontent.com/shubham0204/OnDevice-Face-Recognition-Android/main/app/src/main/assets/facenet.tflite" \
-            || curl -fL -o app/src/main/assets/facenet.tflite \
-            "https://media.githubusercontent.com/media/shubham0204/OnDevice-Face-Recognition-Android/main/app/src/main/assets/facenet.tflite"
+          curl -fL -o app/src/main/assets/mobilefacenet.tflite \
+            "https://raw.githubusercontent.com/MCarlomagno/FaceRecognitionAuth/master/assets/mobilefacenet.tflite"
 
       - name: Verify model downloaded
         run: |
-          if [ ! -s app/src/main/assets/facenet.tflite ]; then
-            echo "::error::facenet.tflite gagal diunduh. Lihat README untuk cara menambahkannya secara manual."
+          if [ ! -s app/src/main/assets/mobilefacenet.tflite ]; then
+            echo "::error::mobilefacenet.tflite gagal diunduh. Lihat README untuk cara menambahkannya secara manual."
             exit 1
           fi
-          echo "Ukuran model: $(du -h app/src/main/assets/facenet.tflite)"
+          echo "Ukuran model: $(du -h app/src/main/assets/mobilefacenet.tflite)"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -50,3 +48,4 @@ jobs:
         with:
           name: FaceGuard-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          
