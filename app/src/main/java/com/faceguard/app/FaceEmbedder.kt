@@ -2,6 +2,7 @@ package com.faceguard.app
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -16,8 +17,8 @@ import java.nio.channels.FileChannel
 class FaceEmbedder(context: Context) {
 
     private val interpreter: Interpreter
-    private val inputSize = 112
-    private val embeddingDim = 192
+    private val inputSize: Int
+    private val embeddingDim: Int
 
     init {
         val afd = context.assets.openFd("mobilefacenet.tflite")
@@ -27,6 +28,15 @@ class FaceEmbedder(context: Context) {
             FileChannel.MapMode.READ_ONLY, afd.startOffset, afd.declaredLength
         )
         interpreter = Interpreter(mapped)
+
+        // Baca langsung dari file model, jangan asumsikan angka tetap -
+        // supaya tidak gagal diam-diam kalau model yang terpasang sedikit
+        // berbeda spesifikasinya.
+        val inputShape = interpreter.getInputTensor(0).shape() // [1, H, W, 3]
+        val outputShape = interpreter.getOutputTensor(0).shape() // [1, D]
+        inputSize = inputShape[1]
+        embeddingDim = outputShape[1]
+        Log.d("FaceEmbedder", "Model input=${inputSize}x$inputSize output=${embeddingDim}d")
     }
 
     fun embed(faceBitmap: Bitmap): FloatArray {
