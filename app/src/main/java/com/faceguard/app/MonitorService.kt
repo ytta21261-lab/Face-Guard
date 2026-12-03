@@ -163,7 +163,17 @@ class MonitorService : LifecycleService() {
         val out = ByteArrayOutputStream()
         yuvImage.compressToJpeg(Rect(0, 0, image.width, image.height), 90, out)
         val bytes = out.toByteArray()
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+
+        // PENTING: frame mentah dari sensor kamera belum tegak (biasanya
+        // miring 90/270 derajat) dan kamera depan perlu dicerminkan.
+        // Tanpa ini, ML Kit nyaris tidak pernah mendeteksi wajah.
+        val matrix = android.graphics.Matrix()
+        matrix.postRotate(image.imageInfo.rotationDegrees.toFloat())
+        matrix.postScale(-1f, 1f)
+        return Bitmap.createBitmap(
+            rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true
+        )
     }
 
     private fun startEvidenceRecording() {
